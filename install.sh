@@ -14,10 +14,11 @@ IMAGE="${BLY3D_IMAGE:-ghcr.io/bck-solutions/bly3d:latest}"
 command -v docker >/dev/null 2>&1 || {
   echo "Bly3D: manca Docker. Installa: https://docs.docker.com/engine/install/"; exit 1; }
 
-# ghcr vuole il username del proprietario del token: lo deduciamo dall'API.
-GHUSER=$(curl -fsSL -H "Authorization: Bearer $BLY3D_TOKEN" https://api.github.com/user \
-  | grep -o '"login":"[^"]*"' | head -1 | cut -d'"' -f4)
-[ -n "$GHUSER" ] || { echo "token non valido per l'API GitHub"; exit 1; }
+# ghcr accetta QUALSIASI username: conta solo il token. Proviamo a dedurre il
+# login dall'API (JSON con spazi: "login": "x"), ma se fallisce non e' fatale.
+GHUSER=$(curl -fsSL -H "Authorization: Bearer $BLY3D_TOKEN" https://api.github.com/user 2>/dev/null \
+  | grep -o '"login": *"[^"]*"' | head -1 | cut -d'"' -f4)
+GHUSER="${GHUSER:-oauth2}"
 echo "$BLY3D_TOKEN" | docker login ghcr.io -u "$GHUSER" --password-stdin >/dev/null
 
 echo "Bly3D: scarico l'installer dall'immagine $IMAGE ..."
