@@ -24,4 +24,9 @@ echo "Bly3D: scarico l'installer dall'immagine $IMAGE ..."
 docker pull -q "$IMAGE"
 docker run --rm -v "$PWD:/w" --entrypoint cp "$IMAGE" /opt/bly3d/bin/bly3dctl /w/bly3dctl
 chmod +x bly3dctl
-exec ./bly3dctl install "$@"
+# con `curl | bash` lo stdin e' la pipe: riattacchiamo il terminale, altrimenti
+# l'installer non puo' fare le domande guidate. Senza tty (CI) resta non interattivo.
+if [ -t 0 ]; then exec ./bly3dctl install "$@" < /dev/tty
+elif [ -e /dev/tty ]; then exec ./bly3dctl install "$@" < /dev/tty
+else exec ./bly3dctl install "$@" --yes
+fi
