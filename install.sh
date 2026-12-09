@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Bly3D — bootstrap in una riga. Prerequisiti: docker + un PAT GitHub
+# (read:packages). Il token e' l'unica cosa che il cliente deve avere.
+#
+#   export BLY3D_TOKEN=<PAT>
+#   curl -fsSL -H "Authorization: Bearer $BLY3D_TOKEN" \
+#     https://raw.githubusercontent.com/Bck-Solutions/bly3d-release/main/install.sh | bash
+#
+# L'installer vero (bly3dctl) arriva DALL'IMMAGINE STESSA che verra' eseguita:
+# niente file da copiare, un solo artefatto distribuito (ghcr.io).
+set -euo pipefail
+IMAGE="${BLY3D_IMAGE:-ghcr.io/bck-solutions/bly3d:latest}"
+: "${BLY3D_TOKEN:?imposta BLY3D_TOKEN=<PAT GitHub read:packages> e rilancia}"
+command -v docker >/dev/null 2>&1 || {
+  echo "Bly3D: manca Docker. Installa: https://docs.docker.com/engine/install/"; exit 1; }
+
+# ghcr vuole il username del proprietario del token: lo deduciamo dall'API.
+GHUSER=$(curl -fsSL -H "Authorization: Bearer $BLY3D_TOKEN" https://api.github.com/user \
+  | grep -o '"login":"[^"]*"' | head -1 | cut -d'"' -f4)
+[ -n "$GHUSER" ] || { echo "token non valido per l'API GitHub"; exit 1; }
+echo "$BLY3D_TOKEN" | docker login ghcr.io -u "$GHUSER" --password-stdin >/dev/null
+
+echo "Bly3D: scarico l'installer dall'immagine $IMAGE ..."
+docker pull -q "$IMAGE"
+docker run --rm -v "$PWD:/w" --entrypoint cp "$IMAGE" /opt/bly3d/bin/bly3dctl /w/bly3dctl
+chmod +x bly3dctl
+exec ./bly3dctl install "$@"
