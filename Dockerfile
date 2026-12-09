@@ -11,8 +11,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # (bundled in bin/), libcuda (dlopen: la inietta il nvidia-container-runtime
 # sulle macchine GPU; senza GPU il worker parte lo stesso).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl \
-      libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri libgbm1 libdrm2 libgomp1 \
+      ca-certificates curl xz-utils \
+      libgl1 libopengl0 libegl1 libglx-mesa0 libgl1-mesa-dri libgbm1 libdrm2 \
+      libgomp1 libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
 # Node 22 LTS: tarball UFFICIALE, non il repo NodeSource (misurato: il pipe di
@@ -27,6 +28,7 @@ RUN curl -fsSL https://nodejs.org/dist/v22.14.0/node-v22.14.0-linux-x64.tar.xz \
 COPY ${BLY3D_TGZ} /tmp/bly3d.tgz
 RUN mkdir -p /opt/bly3d \
     && tar xzf /tmp/bly3d.tgz -C /opt/bly3d --strip-components=1 \
+    && chmod +x /opt/bly3d/bin/* \
     && cd /opt/bly3d && npm install --omit=dev --no-audit --no-fund \
     && rm /tmp/bly3d.tgz
 
