@@ -15,10 +15,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri libgbm1 libdrm2 libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Node 22 LTS: lo richiede il backend (signaling/sito).
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-    && apt-get install -y --no-install-recommends nodejs \
-    && rm -rf /var/lib/apt/lists/*
+# Node 22 LTS: tarball UFFICIALE, non il repo NodeSource (misurato: il pipe di
+# setup_22.x puo' fallire in silenzio e apt installa il node di Ubuntu SENZA
+# npm -> "npm: not found" nella build). I due --version failono la build se
+# qualcosa non torna.
+RUN curl -fsSL https://nodejs.org/dist/v22.14.0/node-v22.14.0-linux-x64.tar.xz \
+    | tar -xJ -C /usr/local --strip-components=1 \
+    && node --version && npm --version
 
 # Contenuto = il tgz del pacchetto linux-x64 (docker-publish.sh lo passa qui).
 COPY ${BLY3D_TGZ} /tmp/bly3d.tgz
